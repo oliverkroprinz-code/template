@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import CustomerInfo from './CustomerInfo';
 import WebsiteManager from './WebsiteManager';
-import { customerAPI, websiteAPI } from '../../services/api';
+import { customerAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import {
     UserCircleIcon,
@@ -14,7 +14,7 @@ import {
 import { Customer, Website } from '../../types';
 
 const Dashboard: React.FC = () => {
-    const { user } = useAuth();
+    useAuth();
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 

@@ -37,10 +37,7 @@ const App: React.FC = () => {
                         },
                         success: {
                             duration: 3000,
-                            theme: {
-                                primary: 'green',
-                                secondary: 'black',
-                            },
+                            // Entferne das theme-Objekt
                         },
                     }}
                 />

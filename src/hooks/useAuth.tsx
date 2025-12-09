@@ -2,7 +2,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AuthUser, RegisterData } from '../types';
 import { authAPI } from '../services/api';
-import { setAuthToken, setUser, getUser, clearAuth } from '../services/auth';
+import { setAuthToken, setUser, getUser } from '../services/auth';
+import { AxiosError } from 'axios';
 
 interface AuthContextType {
     user: AuthUser | null;
@@ -54,8 +55,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             setAuthToken(response.token);
             setUser(authUser);
             setUserState(authUser);
-        } catch (error: any) {
-            throw new Error(error.response?.data?.message || 'Login fehlgeschlagen');
+        } catch (error: unknown) {
+            const axiosError = error as AxiosError<{ message?: string }>;
+            throw new Error(axiosError.response?.data?.message || 'Login fehlgeschlagen');
         }
     };
 
@@ -72,8 +74,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             setAuthToken(response.token);
             setUser(authUser);
             setUserState(authUser);
-        } catch (error: any) {
-            throw new Error(error.response?.data?.message || 'Registrierung fehlgeschlagen');
+        } catch (error: unknown) {
+            const axiosError = error as AxiosError<{ message?: string }>;
+            throw new Error(axiosError.response?.data?.message || 'Registrierung fehlgeschlagen');
         }
     };
 
@@ -84,7 +87,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     return (
         <AuthContext.Provider value={{ user, loading, login, register, logout }}>
-    {children}
-    </AuthContext.Provider>
-);
+            {children}
+        </AuthContext.Provider>
+    );
 };

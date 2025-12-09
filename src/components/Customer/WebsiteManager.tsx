@@ -10,7 +10,6 @@ import {
     TrashIcon,
     PlusIcon,
     EyeIcon,
-    EyeSlashIcon,
     CalendarIcon
 } from '@heroicons/react/24/outline';
 
