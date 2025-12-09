@@ -72,6 +72,49 @@ export const CustomerModal: React.FC<Props> = ({ customer, onClose, onUpdated })
                 </label>
 
                 <label className="block mb-2">
+                    E-Mail:
+                    <input
+                        type="email"
+                        value={editableCustomer.email}
+                        onChange={e => setEditableCustomer({ ...editableCustomer, email: e.target.value })}
+                        className="border rounded p-1 w-full"
+                    />
+                </label>
+
+                <label className="block mb-2">
+                    Telefon:
+                    <input
+                        type="text"
+                        value={editableCustomer.phone || ''}
+                        onChange={e => setEditableCustomer({ ...editableCustomer, phone: e.target.value })}
+                        className="border rounded p-1 w-full"
+                    />
+                </label>
+
+                <label className="block mb-2">
+                    Einwilligung E-Mail:
+                    <input
+                        type="checkbox"
+                        checked={editableCustomer.optInEmail}
+                        onChange={e =>
+                            setEditableCustomer({
+                                ...editableCustomer,
+                                optInEmail: e.target.checked,
+                                optInEmailDateTime: e.target.checked
+                                    ? new Date().toISOString()
+                                    : undefined
+                            })
+                        }
+                    />
+                </label>
+
+                {editableCustomer.optInEmailDateTime && (
+                    <div className="text-sm text-gray-600 mb-2">
+                        Einwilligung gegeben am: {new Date(editableCustomer.optInEmailDateTime).toLocaleString()}
+                    </div>
+                )}
+
+                <label className="block mb-2">
                     Demo:
                     <input
                         type="checkbox"

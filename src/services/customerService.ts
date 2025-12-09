@@ -3,8 +3,12 @@ import axios from 'axios';
 export interface Customer {
     id: number;
     name: string;
+    email: string;                  // neu
+    phone?: string;                 // neu
     hasDemo: boolean;
     hasProd: boolean;
+    optInEmail: boolean;            // neu
+    optInEmailDateTime?: string;    // neu: Zeitpunkt der Einwilligung (ISO String)
     devUrl?: string;
     demoUrl?: string;
     prodUrl?: string;
