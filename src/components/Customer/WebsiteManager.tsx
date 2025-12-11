@@ -1,7 +1,7 @@
-// src/components/Customer/WebsiteManager.tsx
+// src/components/Customer/WebsiteManager.tsx - Aktualisiert
 import React, { useState } from 'react';
-import { Website, Customer } from '../../types';
-import { websiteAPI } from '../../services/api';
+import { Website, Customer, CreateWebsiteDto } from '../../types';
+import { customerAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import {
@@ -10,7 +10,8 @@ import {
     TrashIcon,
     PlusIcon,
     EyeIcon,
-    CalendarIcon
+    CalendarIcon,
+    ArrowPathIcon
 } from '@heroicons/react/24/outline';
 
 interface WebsiteManagerProps {
@@ -21,62 +22,53 @@ interface WebsiteManagerProps {
 
 const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onDelete }) => {
     const [addingWebsite, setAddingWebsite] = useState<boolean>(false);
-    const [websiteId, setWebsiteId] = useState<string>('');
+    const [websiteName, setWebsiteName] = useState<string>('');
+    const [hasDemo, setHasDemo] = useState<boolean>(true);
+    const [hasProd, setHasProd] = useState<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
+    const [deploySystem, setDeploySystem] = useState<string>('DEV');
 
     const handleAddWebsite = async (): Promise<void> => {
-        if (!websiteId.trim()) {
-            toast.error('Bitte geben Sie eine Website-ID ein');
+        if (!websiteName.trim()) {
+            toast.error('Bitte geben Sie einen Website-Namen ein');
             return;
         }
 
         setLoading(true);
         try {
-            const websiteData = {
-                customerId: customer.id,
-                hasDemo: true,
-                hasProd: false,
-                demoUrl: `https://demo.multiwebsite.de/${websiteId}`,
-                prodUrl: undefined
+            const createDto: CreateWebsiteDto = {
+                name: websiteName,
+                hasDemo,
+                hasProd
             };
 
-            const website = await websiteAPI.createWebsite(websiteData);
-            onUpdate(website);
+            const website = await customerAPI.createWebsite(customer.id, createDto);
+
+            // Website automatisch an Kunden anhängen
+            const attachedWebsite = await customerAPI.attachWebsite(customer.id, website.id);
+
+            onUpdate(attachedWebsite);
             setAddingWebsite(false);
-            setWebsiteId('');
-            toast.success('Website erfolgreich hinzugefügt');
+            setWebsiteName('');
+            setHasDemo(true);
+            setHasProd(false);
+            toast.success('Website erfolgreich erstellt und angehängt');
         } catch (error: any) {
-            toast.error(error.message || 'Fehler beim Hinzufügen der Website');
+            toast.error(error.message || 'Fehler beim Erstellen der Website');
         } finally {
             setLoading(false);
         }
     };
 
-    const handleToggleDemo = async (): Promise<void> => {
+    const handleDeploy = async (): Promise<void> => {
         if (!customer.website) return;
 
         setLoading(true);
         try {
-            const updated = await websiteAPI.toggleDemo(customer.website.id, !customer.website.hasDemo);
-            onUpdate(updated);
-            toast.success(`Demo ${updated.hasDemo ? 'aktiviert' : 'deaktiviert'}`);
+            await customerAPI.deployWebsite(customer.id, deploySystem);
+            toast.success(`Website erfolgreich in ${deploySystem} deployed`);
         } catch (error: any) {
-            toast.error(error.message || 'Fehler beim Aktualisieren');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleToggleProd = async (): Promise<void> => {
-        if (!customer.website) return;
-
-        setLoading(true);
-        try {
-            const updated = await websiteAPI.toggleProd(customer.website.id, !customer.website.hasProd);
-            onUpdate(updated);
-            toast.success(`Production ${updated.hasProd ? 'aktiviert' : 'deaktiviert'}`);
-        } catch (error: any) {
-            toast.error(error.message || 'Fehler beim Aktualisieren');
+            toast.error(error.message || 'Fehler beim Deploy');
         } finally {
             setLoading(false);
         }
@@ -89,7 +81,7 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
 
         setLoading(true);
         try {
-            await websiteAPI.deleteWebsite(customer.website.id);
+            await customerAPI.deleteCustomerWebsite(customer.id);
             onDelete();
             toast.success('Website erfolgreich gelöscht');
         } catch (error: any) {
@@ -106,14 +98,14 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                     <GlobeAltIcon className="mx-auto h-12 w-12 text-gray-400" />
                     <h3 className="mt-4 text-lg font-semibold text-gray-900">Keine Website vorhanden</h3>
                     <p className="mt-2 text-gray-500">
-                        Fügen Sie eine Website hinzu, um sie zu verwalten.
+                        Erstellen Sie eine neue Website, um sie zu verwalten.
                     </p>
                     <button
                         onClick={() => setAddingWebsite(true)}
                         className="mt-4 inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
                     >
                         <PlusIcon className="h-5 w-5 mr-2" />
-                        Website hinzufügen
+                        Neue Website erstellen
                     </button>
                 </div>
             </div>
@@ -123,28 +115,54 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
     if (addingWebsite) {
         return (
             <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Website hinzufügen</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Neue Website erstellen</h3>
                 <div className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Website-ID (Demo ID)
+                            Website Name
                         </label>
                         <input
                             type="text"
-                            value={websiteId}
-                            onChange={(e) => setWebsiteId(e.target.value)}
-                            placeholder="z.B. 12345"
+                            value={websiteName}
+                            onChange={(e) => setWebsiteName(e.target.value)}
+                            placeholder="z.B. meine-website"
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                         />
-                        <p className="mt-1 text-sm text-gray-500">
-                            Dies ist die ID Ihrer Demo-Website
-                        </p>
                     </div>
+
+                    <div className="space-y-2">
+                        <label className="block text-sm font-medium text-gray-700">
+                            Umgebungen aktivieren
+                        </label>
+                        <div className="flex space-x-4">
+                            <label className="inline-flex items-center">
+                                <input
+                                    type="checkbox"
+                                    checked={hasDemo}
+                                    onChange={(e) => setHasDemo(e.target.checked)}
+                                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                                />
+                                <span className="ml-2 text-sm text-gray-900">Demo</span>
+                            </label>
+                            <label className="inline-flex items-center">
+                                <input
+                                    type="checkbox"
+                                    checked={hasProd}
+                                    onChange={(e) => setHasProd(e.target.checked)}
+                                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                                />
+                                <span className="ml-2 text-sm text-gray-900">Production</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <div className="flex justify-end space-x-3">
                         <button
                             onClick={() => {
                                 setAddingWebsite(false);
-                                setWebsiteId('');
+                                setWebsiteName('');
+                                setHasDemo(true);
+                                setHasProd(false);
                             }}
                             className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
                         >
@@ -155,7 +173,7 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                             disabled={loading}
                             className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
                         >
-                            {loading ? 'Hinzufügen...' : 'Hinzufügen'}
+                            {loading ? 'Erstelle...' : 'Erstellen'}
                         </button>
                     </div>
                 </div>
@@ -187,17 +205,13 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                                 <EyeIcon className="h-5 w-5 text-gray-400 mr-2" />
                                 <span className="font-medium">Demo Version</span>
                             </div>
-                            <button
-                                onClick={handleToggleDemo}
-                                disabled={loading}
-                                className={`px-3 py-1 rounded-full text-sm font-medium ${
-                                    website.hasDemo
-                                        ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                                        : 'bg-red-100 text-red-800 hover:bg-red-200'
-                                } disabled:opacity-50`}
-                            >
+                            <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                website.hasDemo
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-red-100 text-red-800'
+                            }`}>
                                 {website.hasDemo ? 'Aktiv' : 'Inaktiv'}
-                            </button>
+                            </div>
                         </div>
                         {website.demoUrl && (
                             <a
@@ -218,17 +232,13 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                                 <GlobeAltIcon className="h-5 w-5 text-gray-400 mr-2" />
                                 <span className="font-medium">Production Version</span>
                             </div>
-                            <button
-                                onClick={handleToggleProd}
-                                disabled={loading}
-                                className={`px-3 py-1 rounded-full text-sm font-medium ${
-                                    website.hasProd
-                                        ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                                        : 'bg-red-100 text-red-800 hover:bg-red-200'
-                                } disabled:opacity-50`}
-                            >
+                            <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                website.hasProd
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-red-100 text-red-800'
+                            }`}>
                                 {website.hasProd ? 'Aktiv' : 'Inaktiv'}
-                            </button>
+                            </div>
                         </div>
                         {website.prodUrl && (
                             <a
@@ -244,16 +254,40 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                     </div>
                 </div>
 
+                {/* Deploy Section */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center">
+                            <ArrowPathIcon className="h-5 w-5 text-gray-400 mr-2" />
+                            <span className="font-medium">Deployment</span>
+                        </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                        <select
+                            value={deploySystem}
+                            onChange={(e) => setDeploySystem(e.target.value)}
+                            className="px-3 py-2 border border-gray-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
+                        >
+                            <option value="DEV">DEV</option>
+                            <option value="DEMO">DEMO</option>
+                            <option value="PROD">PROD</option>
+                        </select>
+                        <button
+                            onClick={handleDeploy}
+                            disabled={loading}
+                            className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
+                        >
+                            {loading ? 'Deployt...' : 'Deploy'}
+                        </button>
+                    </div>
+                </div>
+
                 {/* Website Details */}
                 <div className="border-t border-gray-200 pt-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <p className="text-sm text-gray-500">Website ID</p>
                             <p className="font-mono font-medium mt-1">#{website.id}</p>
-                        </div>
-                        <div>
-                            <p className="text-sm text-gray-500">Kunden ID</p>
-                            <p className="font-mono font-medium mt-1">#{website.customer?.id}</p>
                         </div>
                         <div>
                             <p className="text-sm text-gray-500">Letztes Update</p>
@@ -267,21 +301,43 @@ const WebsiteManager: React.FC<WebsiteManagerProps> = ({ customer, onUpdate, onD
                     </div>
                 </div>
 
-                {/* Dev URL */}
-                {website.devUrl && (
-                    <div className="border-t border-gray-200 pt-6">
-                        <p className="text-sm text-gray-500 mb-2">Development URL</p>
-                        <a
-                            href={website.devUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center text-primary-600 hover:text-primary-700 font-medium"
+                {/* URLs */}
+                <div className="space-y-3">
+                    {website.devUrl && (
+                        <div>
+                            <p className="text-sm text-gray-500 mb-1">Development URL</p>
+                            <a
+                                href={website.devUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center text-primary-600 hover:text-primary-700 font-medium"
+                            >
+                                <LinkIcon className="h-5 w-5 mr-2" />
+                                <span className="truncate">{website.devUrl}</span>
+                            </a>
+                        </div>
+                    )}
+
+                    <div>
+                        <p className="text-sm text-gray-500 mb-1">Website Vorschau</p>
+                        <button
+                            onClick={async () => {
+                                try {
+                                    const html = await customerAPI.getCustomerWebsite(customer.id, 'demo');
+                                    // Öffne in neuem Tab oder zeige HTML an
+                                    const newWindow = window.open();
+                                    newWindow?.document.write(html);
+                                } catch (error) {
+                                    toast.error('Website konnte nicht geladen werden');
+                                }
+                            }}
+                            className="inline-flex items-center px-3 py-1 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
                         >
-                            <LinkIcon className="h-5 w-5 mr-2" />
-                            <span className="truncate">{website.devUrl}</span>
-                        </a>
+                            <EyeIcon className="h-4 w-4 mr-2" />
+                            Vorschau anzeigen
+                        </button>
                     </div>
-                )}
+                </div>
             </div>
         </div>
     );

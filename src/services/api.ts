@@ -1,6 +1,14 @@
-// src/services/api.ts
+// src/services/api.ts - Aktualisiert
 import axios from 'axios';
-import { Customer, Website, CustomerDto } from '../types';
+import {
+    Customer,
+    Website,
+    CustomerDto,
+    CreateWebsiteDto,
+    CustomerCreateDto,
+    CustomerUpdateDto,
+    AuthResponse
+} from '../types';
 
 const API_BASE_URL = 'http://localhost:8080/api';
 
@@ -34,13 +42,16 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
-    login: async (email: string, password: string) => {
+    login: async (email: string, password: string): Promise<AuthResponse> => {
         const response = await api.post('/auth/login', { email, password });
         return response.data;
     },
 
-    register: async (data: any) => {
-        const response = await api.post('/auth/register', data);
+    register: async (data: CustomerCreateDto): Promise<AuthResponse> => {
+        const response = await api.post('/auth/register', {
+            ...data,
+            optInEmailDateTime: new Date().toISOString()
+        });
         return response.data;
     },
 
@@ -56,19 +67,63 @@ export const customerAPI = {
         return response.data;
     },
 
-    updateCustomer: async (id: number, data: Partial<Customer>): Promise<Customer> => {
-        const response = await api.put(`/customers/${id}`, data);
+    getCustomerById: async (id: number): Promise<Customer> => {
+        const response = await api.get(`/customers/${id}`);
         return response.data;
     },
 
-    getAllCustomers: async (): Promise<CustomerDto[]> => {
-        const response = await api.get('/customers');
+    updateCustomer: async (id: number, data: CustomerUpdateDto): Promise<Customer> => {
+        const response = await api.put(`/customers/${id}`, {
+            ...data,
+            optInEmailDateTime: data.optInEmailDateTime || new Date().toISOString()
+        });
         return response.data;
     },
+
+    getAllCustomers: async (id?: number, name?: string): Promise<CustomerDto[]> => {
+        const params = new URLSearchParams();
+        if (id) params.append('id', id.toString());
+        if (name) params.append('name', name);
+
+        const response = await api.get('/customers', { params });
+        return response.data;
+    },
+
+    deleteCustomer: async (id: number): Promise<void> => {
+        await api.delete(`/customers/${id}`);
+    },
+
+    deployWebsite: async (id: number, system: string): Promise<void> => {
+        await api.put(`/customers/deploy/${id}/${system}`);
+    },
+
+    deleteCustomerWebsite: async (id: number, environments?: string[]): Promise<void> => {
+        const params = environments ? { environments } : {};
+        await api.delete(`/customers/${id}/website`, { params });
+    },
+
+    createWebsite: async (id: number, data: CreateWebsiteDto): Promise<Website> => {
+        const response = await api.post(`/customers/${id}/website/create`, data);
+        return response.data;
+    },
+
+    attachWebsite: async (customerId: number, websiteId: number): Promise<Website> => {
+        const response = await api.post(`/customers/${customerId}/website/attach/${websiteId}`);
+        return response.data;
+    },
+
+    getCustomerWebsite: async (id: number, type: string): Promise<string> => {
+        const response = await api.get(`/customers/${id}/website`, {
+            params: { type },
+            headers: { Accept: 'text/html' }
+        });
+        return response.data;
+    }
 };
 
 export const websiteAPI = {
-    createWebsite: async (data: Partial<Website>): Promise<Website> => {
+    createWebsite: async (data: CreateWebsiteDto): Promise<Website> => {
+        // Falls Website-Controller vorhanden
         const response = await api.post('/websites', data);
         return response.data;
     },

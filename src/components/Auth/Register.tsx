@@ -1,4 +1,4 @@
-// src/components/Auth/Register.tsx
+// src/components/Auth/Register.tsx - Aktualisiert
 import React, { useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { useAuth } from '../../hooks/useAuth';
@@ -11,7 +11,12 @@ import {
     PhoneIcon,
     CheckCircleIcon
 } from '@heroicons/react/24/outline';
-import { RegisterData } from '../../types';
+import { CustomerCreateDto } from '../../types';
+
+interface RegisterFormData extends Omit<CustomerCreateDto, 'password' | 'confirmPassword'> {
+    password: string;
+    confirmPassword: string;
+}
 
 const Register: React.FC = () => {
     const { register: registerUser } = useAuth();
@@ -23,16 +28,25 @@ const Register: React.FC = () => {
         handleSubmit,
         watch,
         formState: { errors }
-    } = useForm<RegisterData>();
+    } = useForm<RegisterFormData>();
 
     const password = watch('password');
 
-    const onSubmit: SubmitHandler<RegisterData> = async (data) => {
+    const onSubmit: SubmitHandler<RegisterFormData> = async (data) => {
         setLoading(true);
         try {
-            await registerUser(data);
-            toast.success('Registrierung erfolgreich! Bitte loggen Sie sich ein.');
-            navigate('/login');
+            const customerData: CustomerCreateDto = {
+                name: data.name,
+                email: data.email,
+                phone: data.phone,
+                password: data.password,
+                optInEmail: data.optInEmail,
+                role: 'USER'
+            };
+
+            await registerUser(customerData);
+            toast.success('Registrierung erfolgreich!');
+            navigate('/dashboard');
         } catch (error: any) {
             toast.error(error.message || 'Registrierung fehlgeschlagen');
         } finally {

@@ -1,4 +1,4 @@
-// src/types/index.ts
+// src/types/index.ts - Aktualisiert
 export interface Customer {
     id: number;
     name: string;
@@ -7,11 +7,12 @@ export interface Customer {
     optInEmail: boolean;
     optInEmailDateTime?: string;
     website?: Website;
+    role?: string;
 }
 
 export interface Website {
     id: number;
-    customer: Customer;
+    customer?: Customer;
     hasDemo: boolean;
     hasProd: boolean;
     devUrl?: string;
@@ -48,4 +49,46 @@ export interface CustomerDto {
     optInEmailDateTime?: string;
     hasDemo?: boolean;
     hasProd?: boolean;
+    role?: string;
+}
+
+// Neue DTOs für Backend
+export interface CreateWebsiteDto {
+    name: string;
+    hasDemo: boolean;
+    hasProd: boolean;
+}
+
+export interface CustomerCreateDto {
+    name: string;
+    email: string;
+    phone?: string;
+    password: string;
+    optInEmail: boolean;
+    optInEmailDateTime?: string;
+    role?: string;
+}
+
+export interface CustomerUpdateDto {
+    name: string;
+    email: string;
+    phone?: string;
+    optInEmail: boolean;
+    optInEmailDateTime?: string;
+    hasDemo?: boolean;
+    hasProd?: boolean;
+    websiteDto?: WebsiteDto;
+    role?: string;
+}
+
+export interface WebsiteDto {
+    id?: number;
+    customerId?: number;
+    hasDemo: boolean;
+    hasProd: boolean;
+    lastUpdate: string;
+}
+
+export interface AuthResponse {
+    token: string;
 }

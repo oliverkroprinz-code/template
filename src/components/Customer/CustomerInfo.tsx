@@ -1,7 +1,7 @@
-// src/components/Customer/CustomerInfo.tsx
+// src/components/Customer/CustomerInfo.tsx - Aktualisiert
 import React, { useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
-import { Customer } from '../../types';
+import { Customer, CustomerUpdateDto } from '../../types';
 import { customerAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -46,7 +46,21 @@ const CustomerInfo: React.FC<CustomerInfoProps> = ({ customer, onUpdate }) => {
     const onSubmit: SubmitHandler<EditFormData> = async (data) => {
         setLoading(true);
         try {
-            const updated = await customerAPI.updateCustomer(customer.id, data);
+            const updateDto: CustomerUpdateDto = {
+                name: data.name,
+                email: data.email,
+                phone: data.phone,
+                optInEmail: data.optInEmail,
+                optInEmailDateTime: customer.optInEmailDateTime || new Date().toISOString(),
+                websiteDto: customer.website ? {
+                    customerId: customer.id,
+                    hasDemo: customer.website.hasDemo,
+                    hasProd: customer.website.hasProd,
+                    lastUpdate: customer.website.lastUpdate
+                } : undefined
+            };
+
+            const updated = await customerAPI.updateCustomer(customer.id, updateDto);
             onUpdate(updated);
             toast.success('Kundendaten erfolgreich aktualisiert');
             setEditing(false);
@@ -208,6 +222,13 @@ const CustomerInfo: React.FC<CustomerInfoProps> = ({ customer, onUpdate }) => {
                                     {format(new Date(customer.optInEmailDateTime), 'dd.MM.yyyy HH:mm')}
                                 </p>
                             </div>
+                        </div>
+                    )}
+
+                    {customer.role && (
+                        <div className="pt-4 border-t border-gray-200">
+                            <p className="text-sm text-gray-500">Rolle</p>
+                            <p className="font-medium mt-1 capitalize">{customer.role.toLowerCase()}</p>
                         </div>
                     )}
                 </div>
