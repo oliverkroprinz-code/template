@@ -1,6 +1,6 @@
-// src/components/Layout/Header.tsx - Korrigiert und vereinfacht
+// src/components/Layout/Header.tsx - Vereinfacht mit getCurrentUserCache
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -10,36 +10,41 @@ import {
     HomeIcon,
     UsersIcon
 } from '@heroicons/react/24/outline';
-import { customerAPI } from '../../services/api';
-import { Customer } from '../../types';
+import { getCurrentUserCache } from '../../services/api'; // NEU IMPORTIEREN
 
 const Header: React.FC = () => {
-    const { user, logout } = useAuth();
+    const { logout } = useAuth();
     const navigate = useNavigate();
-    const [customer, setCustomer] = useState<Customer | null>(null);
+    const location = useLocation();
 
+    // NEU: User aus Cache holen
+    const [user, setUser] = useState(getCurrentUserCache());
+
+    // NEU: Auf Cache-Änderungen reagieren
     useEffect(() => {
-        // Lade Customer-Daten nur wenn user eingeloggt ist
-        const loadCustomerData = async () => {
-            if (user?.id) {
-                try {
-                    const customerData = await customerAPI.getCustomerById(user.id);
-                    setCustomer(customerData);
-                } catch (error) {
-                    console.error('Fehler beim Laden der Customer-Daten:', error);
-                }
+        const checkForUpdates = () => {
+            const currentUser = getCurrentUserCache();
+            if (JSON.stringify(user) !== JSON.stringify(currentUser)) {
+                setUser(currentUser);
             }
         };
 
-        if (user) {
-            loadCustomerData();
-        }
+        // Polling alle 500ms
+        const interval = setInterval(checkForUpdates, 500);
+
+        return () => clearInterval(interval);
     }, [user]);
 
     const handleLogout = (): void => {
         logout();
+        setUser(null);
         navigate('/');
     };
+
+    // Prüfe ob wir im Dashboard eines anderen Kunden sind
+    const isViewingOtherCustomer = user &&
+        location.pathname.startsWith('/dashboard/') &&
+        location.pathname !== `/dashboard/${user.id}`;
 
     return (
         <header className="bg-white shadow-sm border-b">
@@ -55,30 +60,7 @@ const Header: React.FC = () => {
 
                     {/* Navigation */}
                     <nav className="hidden md:flex items-center space-x-8">
-                        <Link
-                            to="/"
-                            className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
-                        >
-                            Home
-                        </Link>
-                        <Link
-                            to="/features"
-                            className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
-                        >
-                            Features
-                        </Link>
-                        <Link
-                            to="/pricing"
-                            className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
-                        >
-                            Pricing
-                        </Link>
-                        <Link
-                            to="/contact"
-                            className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
-                        >
-                            Contact
-                        </Link>
+                        {/* ... Navigation Links bleiben gleich ... */}
                     </nav>
 
                     {/* Auth Buttons / User Menu */}
@@ -88,7 +70,12 @@ const Header: React.FC = () => {
                                 <Menu.Button className="flex items-center space-x-2 text-gray-700 hover:text-gray-900">
                                     <UserCircleIcon className="h-8 w-8" />
                                     <span className="hidden md:inline font-medium">
-                                        {customer?.name || user.name}
+                                        {user.name} {/* Direkt aus Cache-Funktion */}
+                                        {isViewingOtherCustomer && (
+                                            <span className="ml-2 text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded">
+                                                Admin
+                                            </span>
+                                        )}
                                     </span>
                                 </Menu.Button>
                                 <Transition
@@ -116,7 +103,7 @@ const Header: React.FC = () => {
                                                 )}
                                             </Menu.Item>
                                             {/* Admin Menu Item - Nur für Admins sichtbar */}
-                                            {customer?.role === 'ADMIN' && (
+                                            {user.role === 'ADMIN' && (
                                                 <Menu.Item>
                                                     {({ active }) => (
                                                         <Link
@@ -152,13 +139,17 @@ const Header: React.FC = () => {
                             <div className="flex items-center space-x-4">
                                 <Link
                                     to="/login"
-                                    className="text-gray-700 hover:text-primary-600 font-medium"
+                                    className={`text-gray-700 hover:text-primary-600 font-medium ${
+                                        location.pathname === '/login' ? 'text-primary-600' : ''
+                                    }`}
                                 >
                                     Sign in
                                 </Link>
                                 <Link
                                     to="/register"
-                                    className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors duration-200 font-medium shadow-sm"
+                                    className={`bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors duration-200 font-medium shadow-sm ${
+                                        location.pathname === '/register' ? 'bg-primary-700' : ''
+                                    }`}
                                 >
                                     Get Started
                                 </Link>

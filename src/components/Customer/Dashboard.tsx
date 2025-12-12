@@ -56,9 +56,12 @@ const Dashboard: React.FC<DashboardProps> = ({ customerId: propCustomerId }) => 
             const detailedCustomer = await customerAPI.getCustomerById(targetCustomerId);
             setCustomer(detailedCustomer);
 
-            // Prüfe ob Admin-Modus (nicht der eigene Kunde)
-            if (user && targetCustomerId !== user.id) {
+            // Prüfe ob Admin-Modus (nicht der eigene Kunde UND kein customerId in URL)
+            // Wenn Admin auf "Dashboard" im Header klickt, gibt es KEINE params.customerId
+            if (user && targetCustomerId !== user.id && params.customerId) {
                 setIsAdminView(true);
+            } else {
+                setIsAdminView(false); // Immer false wenn eigener Kunde oder kein customerId in URL
             }
         } catch (error: any) {
             toast.error('Fehler beim Laden der Kundendaten');

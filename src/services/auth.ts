@@ -1,4 +1,4 @@
-// src/services/auth.ts - Aktualisiert
+// src/services/auth.ts - KORRIGIERT
 import { AuthUser } from '../types';
 
 export const setAuthToken = (token: string): void => {
@@ -15,7 +15,13 @@ export const setUser = (user: AuthUser): void => {
 
 export const getUser = (): AuthUser | null => {
     const userStr = localStorage.getItem('user');
-    return userStr ? JSON.parse(userStr) : null;
+    if (!userStr) return null;
+    try {
+        return JSON.parse(userStr);
+    } catch (error) {
+        console.error('Fehler beim Parsen von User-Daten:', error);
+        return null;
+    }
 };
 
 export const clearAuth = (): void => {
@@ -23,7 +29,7 @@ export const clearAuth = (): void => {
     localStorage.removeItem('user');
 };
 
-// Hilfsfunktion zum Extrahieren von User-Info aus JWT
+// Decode JWT für zusätzliche Infos
 export const decodeToken = (token: string): any => {
     try {
         const base64Url = token.split('.')[1];

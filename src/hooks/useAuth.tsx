@@ -1,8 +1,8 @@
-// src/hooks/useAuth.ts - Aktualisiert
+// src/hooks/useAuth.ts - KORRIGIERT
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { AuthUser, CustomerCreateDto } from '../types';
+import { AuthUser, CustomerCreateDto, AuthResponse } from '../types';
 import { authAPI } from '../services/api';
-import { setAuthToken, setUser, getUser } from '../services/auth';
+import { setAuthToken, setUser, getUser, clearAuth } from '../services/auth';
 import { AxiosError } from 'axios';
 
 interface AuthContextType {
@@ -44,19 +44,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const login = async (email: string, password: string): Promise<void> => {
         try {
-            const response = await authAPI.login(email, password);
+            const response: AuthResponse = await authAPI.login(email, password);
 
-            // JETZT: response hat userId (vom Backend)
+            // JETZT: response.customer hat id, name, email, role
             const authUser: AuthUser = {
-                id: response.userId,  // ← DIE ECHTE CUSTOMER-ID!
-                name: email.split('@')[0],  // Name aus Email
-                email: email,
+                id: response.customer.id,
+                name: response.customer.name, // ← RICHTIGER NAME VOM BACKEND
+                email: response.customer.email,
+                role: response.customer.role, // ← ROLE VOM BACKEND
                 token: response.token,
             };
 
             setAuthToken(response.token);
-            setUser(authUser);       // ← Speichert User in localStorage
-            setUserState(authUser);  // ← Setzt State
+            setUser(authUser);
+            setUserState(authUser);
         } catch (error: unknown) {
             const axiosError = error as AxiosError<{ message?: string }>;
             throw new Error(axiosError.response?.data?.message || 'Login fehlgeschlagen');
@@ -65,10 +66,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const register = async (data: CustomerCreateDto): Promise<void> => {
         try {
-            const response = await authAPI.register(data);
+            const response: AuthResponse = await authAPI.register(data);
 
-            // User nach Registrierung automatisch einloggen
-            await login(data.email, data.password);
+            // Direkt einloggen nach Registrierung
+            const authUser: AuthUser = {
+                id: response.customer.id,
+                name: response.customer.name,
+                email: response.customer.email,
+                role: response.customer.role,
+                token: response.token,
+            };
+
+            setAuthToken(response.token);
+            setUser(authUser);
+            setUserState(authUser);
         } catch (error: unknown) {
             const axiosError = error as AxiosError<{ message?: string }>;
             throw new Error(axiosError.response?.data?.message || 'Registrierung fehlgeschlagen');
@@ -76,7 +87,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     const logout = (): void => {
-        authAPI.logout();
+        clearAuth();
         setUserState(null);
     };
 

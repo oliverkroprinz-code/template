@@ -1,4 +1,4 @@
-// src/services/api.ts - Komplett aktualisiert
+// src/services/api.ts - Komplett aktualisiert mit Cache-Aktualisierung
 import axios from 'axios';
 import {
     Customer,
@@ -42,6 +42,51 @@ api.interceptors.response.use(
     }
 );
 
+// Hilfsfunktion zum Aktualisieren des Auth-User-Caches
+function updateAuthUserCache(customerData: Customer): void {
+    try {
+        const currentUserStr = localStorage.getItem('user');
+        if (!currentUserStr) return;
+
+        const currentUser = JSON.parse(currentUserStr);
+
+        // Prüfe ob es derselbe User ist
+        if (currentUser.id === customerData.id) {
+            const updatedUser = {
+                id: customerData.id,
+                name: customerData.name,
+                email: customerData.email,
+                role: customerData.role || currentUser.role,
+                token: currentUser.token // Token bleibt gleich
+            };
+
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+        }
+    } catch (error) {
+        console.error('Fehler beim Aktualisieren des User-Caches:', error);
+    }
+}
+
+export function getCurrentUserCache(): Customer | null {
+    try {
+        const userStr = localStorage.getItem('user');
+        if (!userStr) return null;
+
+        const user = JSON.parse(userStr);
+        return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role || 'USER',
+            optInEmail: false, // Standardwert
+            // Optionale Felder können leer gelassen werden
+        };
+    } catch (error) {
+        console.error('Fehler beim Lesen des User-Caches:', error);
+        return null;
+    }
+}
+
 export const authAPI = {
     login: async (email: string, password: string): Promise<AuthResponse> => {
         const response = await api.post('/auth/login', { email, password });
@@ -65,24 +110,64 @@ export const authAPI = {
 export const customerAPI = {
     getCustomer: async (): Promise<Customer> => {
         const response = await api.get('/customers/me');
-        return response.data;
+        const customerData = response.data;
+
+        // Aktualisiere IMMER den eigenen User-Cache bei /me
+        updateAuthUserCache(customerData);
+
+        return customerData;
     },
 
     getCustomerById: async (id: number): Promise<Customer> => {
         const response = await api.get(`/customers/${id}`);
-        return response.data;
+        const customerData = response.data;
+
+        // Nur aktualisieren wenn es der eingeloggte User ist
+        const currentUserStr = localStorage.getItem('user');
+        if (currentUserStr) {
+            try {
+                const currentUser = JSON.parse(currentUserStr);
+                if (currentUser.id === id) {
+                    updateAuthUserCache(customerData);
+                }
+            } catch (error) {
+                console.error('Fehler beim Aktualisieren des User-Caches:', error);
+            }
+        }
+
+        return customerData;
     },
 
     // Normale Update-Funktion - entspricht CustomerUpdateDto im Backend
     updateCustomer: async (id: number, data: CustomerUpdateDto): Promise<Customer> => {
         const response = await api.put(`/customers/${id}`, data);
-        return response.data;
+        const customerData = response.data;
+
+        // Aktualisiere IMMER den Cache bei Updates
+        updateAuthUserCache(customerData);
+
+        return customerData;
     },
 
     // Admin Update - EXAKT wie AdminCustomerUpdateDto
     updateCustomerAsAdmin: async (id: number, data: AdminCustomerUpdateDto): Promise<Customer> => {
         const response = await api.put(`/customers/${id}/admin`, data);
-        return response.data;
+        const customerData = response.data;
+
+        // Aktualisiere Cache wenn es der eingeloggte User ist
+        const currentUserStr = localStorage.getItem('user');
+        if (currentUserStr) {
+            try {
+                const currentUser = JSON.parse(currentUserStr);
+                if (currentUser.id === id) {
+                    updateAuthUserCache(customerData);
+                }
+            } catch (error) {
+                console.error('Fehler beim Aktualisieren des Admin-User-Caches:', error);
+            }
+        }
+
+        return customerData;
     },
 
     getAllCustomers: async (id?: number, name?: string): Promise<CustomerDto[]> => {
