@@ -298,14 +298,6 @@ const CustomerInfo: React.FC<CustomerInfoProps> = ({
             ) : (
                 <div className="space-y-4">
                     {/* Info über eingeloggten User (nur im Admin-Modus) */}
-                    {isAdminView && loggedInCustomer && (
-                        <div className="bg-blue-50 p-3 rounded-lg mb-4">
-                            <p className="text-sm text-blue-700">
-                                <strong>Angemeldet als:</strong> {loggedInCustomer.name}
-                                {loggedInCustomer.role && ` (${formatRoleDisplay(loggedInCustomer.role)})`}
-                            </p>
-                        </div>
-                    )}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>

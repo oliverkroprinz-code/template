@@ -1,4 +1,4 @@
-// src/components/Admin/CustomerManagement.tsx
+// src/components/Admin/CustomerManagement.tsx - NUR MANAGER GELB
 import React, { useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -60,12 +60,10 @@ const CustomerManagement: React.FC = () => {
     };
 
     const handleViewCustomerDashboard = (customerId: number): void => {
-        // Navigiere direkt zum Dashboard mit der Kunden-ID
         navigate(`/dashboard/${customerId}`);
     };
 
     const handleCustomerClick = (customerId: number): void => {
-        // Einfacher Klick auf die Kunden-Zeile → direkt zum Dashboard
         navigate(`/dashboard/${customerId}`);
     };
 
@@ -216,7 +214,9 @@ const CustomerManagement: React.FC = () => {
                                     </span>
                                     {customer.role && (
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                            customer.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'
+                                            customer.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' :
+                                                customer.role === 'MANAGER' ? 'bg-yellow-100 text-yellow-800' : // HIER NUR MANAGER GELB
+                                                    'bg-gray-100 text-gray-800'
                                         }`}>
                                             {customer.role}
                                         </span>
