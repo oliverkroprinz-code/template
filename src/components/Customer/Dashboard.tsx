@@ -27,11 +27,12 @@ const Dashboard: React.FC = () => {
 
     const fetchCustomerData = async (): Promise<void> => {
         try {
-            // user.id ist die Kunden-ID!
+            // user.id ist die customerId vom Login!
             if (user?.id) {
                 const detailedCustomer = await customerAPI.getCustomerById(user.id);
                 setCustomer(detailedCustomer);
             } else {
+                console.log(JSON.parse(localStorage.getItem('user') as string));
                 toast.error('Kunde nicht gefunden');
             }
         } catch (error: any) {
@@ -40,7 +41,6 @@ const Dashboard: React.FC = () => {
             setLoading(false);
         }
     };
-
     const handleCustomerUpdate = (updatedCustomer: Customer): void => {
         setCustomer(updatedCustomer);
     };

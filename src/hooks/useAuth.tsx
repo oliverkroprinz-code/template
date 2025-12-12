@@ -46,36 +46,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         try {
             const response = await authAPI.login(email, password);
 
-            // User-Informationen aus dem Token extrahieren oder separat laden
-            const userInfo = await fetchUserInfo(response.token);
+            // JETZT: response hat userId (vom Backend)
             const authUser: AuthUser = {
-                id: userInfo.id,
-                name: userInfo.name,
-                email: userInfo.email,
+                id: response.userId,  // ← DIE ECHTE CUSTOMER-ID!
+                name: email.split('@')[0],  // Name aus Email
+                email: email,
                 token: response.token,
             };
 
             setAuthToken(response.token);
-            setUser(authUser);
-            setUserState(authUser);
+            setUser(authUser);       // ← Speichert User in localStorage
+            setUserState(authUser);  // ← Setzt State
         } catch (error: unknown) {
             const axiosError = error as AxiosError<{ message?: string }>;
             throw new Error(axiosError.response?.data?.message || 'Login fehlgeschlagen');
-        }
-    };
-
-    const fetchUserInfo = async (token: string) => {
-        try {
-            // Hier könnten Sie den /api/customers/me Endpoint nutzen
-            // Für jetzt geben wir Mock-Daten zurück
-            const email = JSON.parse(atob(token.split('.')[1])).email;
-            return {
-                id: 1,
-                name: email.split('@')[0],
-                email: email
-            };
-        } catch (error) {
-            throw new Error('Benutzerinformationen konnten nicht geladen werden');
         }
     };
 
