@@ -1,4 +1,4 @@
-// src/App.tsx
+// src/App.tsx - AKTUALISIERT mit Admin-Routen
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -8,6 +8,8 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+// CustomerManagement importieren
+import CustomerManagement from './components/Admin/CustomerManagement';
 
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { user, loading } = useAuth();
@@ -35,16 +37,15 @@ const App: React.FC = () => {
                             background: '#363636',
                             color: '#fff',
                         },
-                        success: {
-                            duration: 3000,
-                            // Entferne das theme-Objekt
-                        },
                     }}
                 />
                 <Routes>
+                    {/* Public Routes */}
                     <Route path="/" element={<Layout><HomePage /></Layout>} />
                     <Route path="/login" element={<Layout><LoginPage /></Layout>} />
                     <Route path="/register" element={<Layout><RegisterPage /></Layout>} />
+
+                    {/* Protected Routes - für alle eingeloggten User */}
                     <Route
                         path="/dashboard"
                         element={
@@ -53,6 +54,39 @@ const App: React.FC = () => {
                             </PrivateRoute>
                         }
                     />
+
+                    {/* Dashboard mit Kunden-ID (für Admin-Ansicht anderer Kunden) */}
+                    <Route
+                        path="/dashboard/:customerId"
+                        element={
+                            <PrivateRoute>
+                                <Layout><DashboardPage /></Layout>
+                            </PrivateRoute>
+                        }
+                    />
+
+                    {/* Admin Route - Kundenverwaltung */}
+                    <Route
+                        path="/admin/customers"
+                        element={
+                            <PrivateRoute>
+                                <Layout><CustomerManagement /></Layout>
+                            </PrivateRoute>
+                        }
+                    />
+
+                    {/* Admin Route - Kundenverwaltung mit ID (Detailansicht) */}
+                    <Route
+                        path="/admin/customers/:customerId"
+                        element={
+                            <PrivateRoute>
+                                <Layout><CustomerManagement /></Layout>
+                            </PrivateRoute>
+                        }
+                    />
+
+                    {/* Fallback Route */}
+                    <Route path="*" element={<Navigate to="/" />} />
                 </Routes>
             </AuthProvider>
         </Router>

@@ -1,6 +1,7 @@
-// src/components/Customer/Dashboard.tsx - Aktualisiert
+// src/components/Customer/Dashboard.tsx - Aktualisiert mit ID Parameter
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import { useParams } from 'react-router-dom';
 import CustomerInfo from './CustomerInfo';
 import WebsiteManager from './WebsiteManager';
 import { customerAPI } from '../../services/api';
@@ -14,26 +15,50 @@ import {
 } from '@heroicons/react/24/outline';
 import { Customer, Website } from '../../types';
 
-const Dashboard: React.FC = () => {
+interface DashboardProps {
+    customerId?: number; // Optional: Falls von Admin übergeben
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ customerId: propCustomerId }) => {
     const { user, loading: authLoading } = useAuth();
+    const params = useParams<{ customerId?: string }>();
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
+    const [isAdminView, setIsAdminView] = useState<boolean>(false);
+
+    // Bestimme welche Customer-ID zu laden ist:
+    // 1. Priority: Prop von Admin
+    // 2. Priority: URL Parameter
+    // 3. Priority: Eingeloggter User
+    const getTargetCustomerId = (): number | null => {
+        if (propCustomerId) return propCustomerId;
+        if (params.customerId) return parseInt(params.customerId);
+        if (user?.id) return user.id;
+        return null;
+    };
 
     useEffect(() => {
-        if (!authLoading && user) {
+        if (!authLoading) {
             fetchCustomerData();
         }
-    }, [authLoading, user]);
+    }, [authLoading, params.customerId, propCustomerId, user]);
 
     const fetchCustomerData = async (): Promise<void> => {
+        const targetCustomerId = getTargetCustomerId();
+
+        if (!targetCustomerId) {
+            toast.error('Keine Kundendaten verfügbar');
+            setLoading(false);
+            return;
+        }
+
         try {
-            // user.id ist die customerId vom Login!
-            if (user?.id) {
-                const detailedCustomer = await customerAPI.getCustomerById(user.id);
-                setCustomer(detailedCustomer);
-            } else {
-                console.log(JSON.parse(localStorage.getItem('user') as string));
-                toast.error('Kunde nicht gefunden');
+            const detailedCustomer = await customerAPI.getCustomerById(targetCustomerId);
+            setCustomer(detailedCustomer);
+
+            // Prüfe ob Admin-Modus (nicht der eigene Kunde)
+            if (user && targetCustomerId !== user.id) {
+                setIsAdminView(true);
             }
         } catch (error: any) {
             toast.error('Fehler beim Laden der Kundendaten');
@@ -41,8 +66,10 @@ const Dashboard: React.FC = () => {
             setLoading(false);
         }
     };
+
     const handleCustomerUpdate = (updatedCustomer: Customer): void => {
         setCustomer(updatedCustomer);
+        toast.success('Kundendaten aktualisiert');
     };
 
     const handleWebsiteUpdate = (updatedWebsite: Website): void => {
@@ -51,6 +78,7 @@ const Dashboard: React.FC = () => {
                 ...customer,
                 website: updatedWebsite
             });
+            toast.success('Website aktualisiert');
         }
     };
 
@@ -60,6 +88,7 @@ const Dashboard: React.FC = () => {
                 ...customer,
                 website: undefined
             });
+            toast.success('Website gelöscht');
         }
     };
 
@@ -81,7 +110,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="ml-3">
                             <p className="text-sm text-yellow-700">
-                                Keine Kundendaten gefunden. Bitte kontaktieren Sie den Administrator.
+                                Keine Kundendaten gefunden.
                             </p>
                         </div>
                     </div>
@@ -92,12 +121,16 @@ const Dashboard: React.FC = () => {
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Dashboard Header */}
+            {/* Dashboard Header mit Admin-Hinweis */}
             <div className="mb-8">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-                        <p className="text-gray-600 mt-2">Willkommen zurück, {customer.name}</p>
+                        <h1 className="text-3xl font-bold text-gray-900">
+                            Dashboard {isAdminView && <span className="text-sm text-purple-600">(Admin-Ansicht)</span>}
+                        </h1>
+                        <p className="text-gray-600 mt-2">
+                            {isAdminView ? `Kunde: ${customer.name}` : `Willkommen zurück, ${customer.name}`}
+                        </p>
                     </div>
                     <div className="flex items-center space-x-4">
                         <div className="text-right">
@@ -107,12 +140,29 @@ const Dashboard: React.FC = () => {
                                 <p className="text-xs text-gray-500 capitalize">{customer.role.toLowerCase()}</p>
                             )}
                         </div>
-                        <div className="h-12 w-12 bg-primary-100 rounded-full flex items-center justify-center">
-                            <UserCircleIcon className="h-7 w-7 text-primary-600" />
+                        <div className={`h-12 w-12 ${isAdminView ? 'bg-purple-100' : 'bg-primary-100'} rounded-full flex items-center justify-center`}>
+                            <UserCircleIcon className={`h-7 w-7 ${isAdminView ? 'text-purple-600' : 'text-primary-600'}`} />
                         </div>
                     </div>
                 </div>
             </div>
+
+            {/* Admin Warnung */}
+            {isAdminView && (
+                <div className="mb-6 bg-purple-50 border-l-4 border-purple-400 p-4">
+                    <div className="flex">
+                        <div className="flex-shrink-0">
+                            <ShieldCheckIcon className="h-5 w-5 text-purple-400" />
+                        </div>
+                        <div className="ml-3">
+                            <p className="text-sm text-purple-700">
+                                <strong>Admin-Modus:</strong> Sie bearbeiten die Daten von {customer.name}.
+                                Änderungen werden direkt übernommen.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

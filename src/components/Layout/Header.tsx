@@ -1,5 +1,5 @@
-// src/components/Layout/Header.tsx
-import React from 'react';
+// src/components/Layout/Header.tsx - Korrigiert und vereinfacht
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Menu, Transition } from '@headlessui/react';
@@ -7,12 +7,34 @@ import { Fragment } from 'react';
 import {
     UserCircleIcon,
     ArrowRightOnRectangleIcon,
-    HomeIcon
+    HomeIcon,
+    UsersIcon
 } from '@heroicons/react/24/outline';
+import { customerAPI } from '../../services/api';
+import { Customer } from '../../types';
 
 const Header: React.FC = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const [customer, setCustomer] = useState<Customer | null>(null);
+
+    useEffect(() => {
+        // Lade Customer-Daten nur wenn user eingeloggt ist
+        const loadCustomerData = async () => {
+            if (user?.id) {
+                try {
+                    const customerData = await customerAPI.getCustomerById(user.id);
+                    setCustomer(customerData);
+                } catch (error) {
+                    console.error('Fehler beim Laden der Customer-Daten:', error);
+                }
+            }
+        };
+
+        if (user) {
+            loadCustomerData();
+        }
+    }, [user]);
 
     const handleLogout = (): void => {
         logout();
@@ -65,7 +87,9 @@ const Header: React.FC = () => {
                             <Menu as="div" className="relative">
                                 <Menu.Button className="flex items-center space-x-2 text-gray-700 hover:text-gray-900">
                                     <UserCircleIcon className="h-8 w-8" />
-                                    <span className="hidden md:inline font-medium">{user.name}</span>
+                                    <span className="hidden md:inline font-medium">
+                                        {customer?.name || user.name}
+                                    </span>
                                 </Menu.Button>
                                 <Transition
                                     as={Fragment}
@@ -91,6 +115,22 @@ const Header: React.FC = () => {
                                                     </Link>
                                                 )}
                                             </Menu.Item>
+                                            {/* Admin Menu Item - Nur für Admins sichtbar */}
+                                            {customer?.role === 'ADMIN' && (
+                                                <Menu.Item>
+                                                    {({ active }) => (
+                                                        <Link
+                                                            to="/admin/customers"
+                                                            className={`${
+                                                                active ? 'bg-gray-100' : ''
+                                                            } flex items-center px-4 py-2 text-sm text-gray-700`}
+                                                        >
+                                                            <UsersIcon className="mr-3 h-5 w-5" />
+                                                            Kundenverwaltung
+                                                        </Link>
+                                                    )}
+                                                </Menu.Item>
+                                            )}
                                             <Menu.Item>
                                                 {({ active }) => (
                                                     <button
