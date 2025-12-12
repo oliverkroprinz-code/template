@@ -220,6 +220,7 @@ const Dashboard: React.FC<DashboardProps> = ({ customerId: propCustomerId }) => 
                     <CustomerInfo
                         customer={customer}
                         onUpdate={handleCustomerUpdate}
+                        isAdminView={isAdminView} // Diese Prop hinzufügen
                     />
                 </div>
                 <div>

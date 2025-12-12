@@ -1,4 +1,4 @@
-// src/services/api.ts - Aktualisiert
+// src/services/api.ts - Komplett aktualisiert
 import axios from 'axios';
 import {
     Customer,
@@ -7,6 +7,7 @@ import {
     CreateWebsiteDto,
     CustomerCreateDto,
     CustomerUpdateDto,
+    AdminCustomerUpdateDto,
     AuthResponse
 } from '../types';
 
@@ -72,11 +73,15 @@ export const customerAPI = {
         return response.data;
     },
 
+    // Normale Update-Funktion - entspricht CustomerUpdateDto im Backend
     updateCustomer: async (id: number, data: CustomerUpdateDto): Promise<Customer> => {
-        const response = await api.put(`/customers/${id}`, {
-            ...data,
-            optInEmailDateTime: data.optInEmailDateTime || new Date().toISOString()
-        });
+        const response = await api.put(`/customers/${id}`, data);
+        return response.data;
+    },
+
+    // Admin Update - EXAKT wie AdminCustomerUpdateDto
+    updateCustomerAsAdmin: async (id: number, data: AdminCustomerUpdateDto): Promise<Customer> => {
+        const response = await api.put(`/customers/${id}/admin`, data);
         return response.data;
     },
 
@@ -123,7 +128,6 @@ export const customerAPI = {
 
 export const websiteAPI = {
     createWebsite: async (data: CreateWebsiteDto): Promise<Website> => {
-        // Falls Website-Controller vorhanden
         const response = await api.post('/websites', data);
         return response.data;
     },

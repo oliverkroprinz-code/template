@@ -69,15 +69,13 @@ export interface CustomerCreateDto {
     role?: string;
 }
 
-export interface CustomerUpdateDto {
+export interface CustomerCreateDto {
     name: string;
     email: string;
     phone?: string;
+    password: string;
     optInEmail: boolean;
     optInEmailDateTime?: string;
-    hasDemo?: boolean;
-    hasProd?: boolean;
-    websiteDto?: WebsiteDto;
     role?: string;
 }
 
@@ -87,6 +85,24 @@ export interface WebsiteDto {
     hasDemo: boolean;
     hasProd: boolean;
     lastUpdate: string;
+}
+
+export interface CustomerUpdateDto {
+    name: string;
+    email: string;
+    phone: string | null; // Wichtig: null statt undefined!
+    optInEmail: boolean;
+    optInEmailDateTime: string; // ISO String
+    // KEINE zusätzlichen Felder hier!
+}
+
+export interface AdminCustomerUpdateDto {
+    name: string;
+    email: string;
+    phone: string | null; // Wichtig: null statt undefined!
+    optInEmail: boolean;
+    optInEmailDateTime: string; // ISO String
+    role: string | null; // Optional
 }
 
 export interface AuthResponse {
