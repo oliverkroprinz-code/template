@@ -1,9 +1,12 @@
 Schritte :
 1:
-npm install
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 2:
-npm install vite-plugin-pwa
+npm install
 
 3:
+npm install vite-plugin-pwa
+
+4:
 npm run -dev
